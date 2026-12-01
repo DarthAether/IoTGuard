@@ -12,11 +12,11 @@ import logging
 import sys
 import uuid
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, cast
 
 import structlog
 
-_correlation_id_ctx: ContextVar[str] = ContextVar("correlation_id", default="")
+correlation_id_var: ContextVar[str] = ContextVar("correlation_id", default="")
 
 
 # ---------------------------------------------------------------------------
@@ -26,22 +26,22 @@ _correlation_id_ctx: ContextVar[str] = ContextVar("correlation_id", default="")
 
 def get_correlation_id() -> str:
     """Return the current correlation ID (or generate one if unset)."""
-    cid = _correlation_id_ctx.get()
+    cid = correlation_id_var.get()
     if not cid:
         cid = uuid.uuid4().hex[:16]
-        _correlation_id_ctx.set(cid)
+        correlation_id_var.set(cid)
     return cid
 
 
 def set_correlation_id(cid: str) -> None:
     """Explicitly set the correlation ID (e.g. from an incoming header)."""
-    _correlation_id_ctx.set(cid)
+    correlation_id_var.set(cid)
 
 
 def new_correlation_id() -> str:
     """Generate, store, and return a fresh correlation ID."""
     cid = uuid.uuid4().hex[:16]
-    _correlation_id_ctx.set(cid)
+    correlation_id_var.set(cid)
     return cid
 
 
@@ -53,8 +53,8 @@ def new_correlation_id() -> str:
 def _add_correlation_id(
     _logger: Any,
     _method: str,
-    event_dict: dict[str, Any],
-) -> dict[str, Any]:
+    event_dict: structlog.types.EventDict,
+) -> structlog.types.EventDict:
     """Inject the correlation / threat ID into every log record."""
     cid = get_correlation_id()
     event_dict["correlation_id"] = cid
@@ -65,8 +65,8 @@ def _add_correlation_id(
 def _add_service_context(
     _logger: Any,
     _method: str,
-    event_dict: dict[str, Any],
-) -> dict[str, Any]:
+    event_dict: structlog.types.EventDict,
+) -> structlog.types.EventDict:
     """Tag every record with the service name."""
     event_dict.setdefault("service", "iotguard")
     return event_dict
@@ -142,4 +142,4 @@ def setup_logging(
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
     """Return a bound structlog logger."""
-    return structlog.get_logger(name)  # type: ignore[return-value]
+    return cast(structlog.stdlib.BoundLogger, structlog.get_logger(name))

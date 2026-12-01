@@ -28,7 +28,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 class Base(DeclarativeBase):
     """Shared declarative base with JSONB type-map."""
 
-    type_annotation_map = {
+    type_annotation_map = {  # noqa: RUF012 -- SQLAlchemy declarative mapping.
         dict[str, Any]: JSONB,
     }
 
@@ -41,12 +41,8 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    username: Mapped[str] = mapped_column(
-        String(128), unique=True, nullable=False, index=True
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
     hashed_password: Mapped[str] = mapped_column(String(256), nullable=False)
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="viewer")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -72,19 +68,13 @@ class User(Base):
 class Device(Base):
     __tablename__ = "devices"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    device_id: Mapped[str] = mapped_column(
-        String(128), unique=True, nullable=False, index=True
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    device_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     device_type: Mapped[str] = mapped_column(String(64), nullable=False)
     state: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     is_online: Mapped[bool] = mapped_column(Boolean, default=True)
-    last_seen: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -110,15 +100,11 @@ _RULE_ACTION_ENUM = Enum("BLOCK", "WARN", "LOG", name="rule_action", create_type
 class SecurityRule(Base):
     __tablename__ = "security_rules"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(256), unique=True, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     pattern: Mapped[str] = mapped_column(Text, nullable=False)
-    action: Mapped[str] = mapped_column(
-        String(32), nullable=False, default="BLOCK"
-    )
+    action: Mapped[str] = mapped_column(String(32), nullable=False, default="BLOCK")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     priority: Mapped[int] = mapped_column(Integer, default=100)
     created_at: Mapped[datetime] = mapped_column(
@@ -139,9 +125,7 @@ class SecurityRule(Base):
 class CommandLog(Base):
     __tablename__ = "command_logs"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
     )
@@ -191,9 +175,7 @@ class AuditLog(Base):
 class DevicePermission(Base):
     __tablename__ = "device_permissions"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
@@ -210,6 +192,4 @@ class DevicePermission(Base):
     user: Mapped[User] = relationship(back_populates="device_permissions")
     device: Mapped[Device] = relationship(back_populates="permissions")
 
-    __table_args__ = (
-        Index("ix_device_perm_user_device", "user_id", "device_id", unique=True),
-    )
+    __table_args__ = (Index("ix_device_perm_user_device", "user_id", "device_id", unique=True),)

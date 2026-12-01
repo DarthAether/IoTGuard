@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import enum
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from iotguard.core.config import JwtSettings
 from iotguard.core.exceptions import (
@@ -27,7 +27,7 @@ from iotguard.core.exceptions import (
 # ---------------------------------------------------------------------------
 
 
-class Role(str, enum.Enum):
+class Role(enum.StrEnum):
     ADMIN = "admin"
     OPERATOR = "operator"
     VIEWER = "viewer"
@@ -85,12 +85,12 @@ _pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:
     """Return a bcrypt hash of *password*."""
-    return _pwd_ctx.hash(password)
+    return cast(str, _pwd_ctx.hash(password))
 
 
 def verify_password(plain: str, hashed: str) -> bool:
     """Check *plain* against a bcrypt *hashed* value."""
-    return _pwd_ctx.verify(plain, hashed)
+    return cast(bool, _pwd_ctx.verify(plain, hashed))
 
 
 # ---------------------------------------------------------------------------
@@ -117,9 +117,7 @@ class TokenPair(BaseModel):
 
 def _encode(payload: dict[str, Any], settings: JwtSettings) -> str:
     return jwt.encode(
-        payload,
-        settings.secret_key.get_secret_value(),
-        algorithm=settings.algorithm,
+        payload, settings.secret_key.get_secret_value(), algorithm=settings.algorithm
     )
 
 
@@ -167,17 +165,12 @@ def decode_token(token: str, settings: JwtSettings) -> TokenPayload:
             token,
             settings.secret_key.get_secret_value(),
             algorithms=[settings.algorithm],
+            options={"require": ["sub", "exp"]},
         )
-        return TokenPayload(
-            sub=raw["sub"],
-            role=Role(raw["role"]),
-            exp=datetime.fromtimestamp(raw["exp"], tz=UTC),
-            token_type=raw.get("token_type", "access"),
-        )
-    except JWTError as exc:
-        msg = str(exc)
-        if "expired" in msg.lower():
-            raise TokenExpiredError() from exc
+        return TokenPayload.model_validate(raw)
+    except jwt.ExpiredSignatureError as exc:
+        raise TokenExpiredError() from exc
+    except (jwt.InvalidTokenError, ValidationError) as exc:
         raise InvalidCredentialsError(f"Token validation failed: {exc}") from exc
 
 

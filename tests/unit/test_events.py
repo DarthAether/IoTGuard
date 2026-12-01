@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
-import pytest
-
 from iotguard.core.events import (
     AlertEvent,
     CommandAnalyzedEvent,
@@ -90,7 +86,8 @@ class TestEventBusErrorIsolation:
     """One failing handler must not break others."""
 
     async def test_error_in_handler_does_not_propagate(
-        self, event_bus: EventBus,
+        self,
+        event_bus: EventBus,
     ) -> None:
         results: list[str] = []
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 import structlog
 from fastapi import FastAPI
@@ -34,8 +34,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # Logging
     setup_logging(
-        json_output=(settings.observability.log_format == "json"),
-        level=settings.observability.log_level,
+        log_format=settings.observability.log_format,
+        log_level=settings.observability.log_level,
     )
     logger.info("starting_up", version=settings.api.version)
 

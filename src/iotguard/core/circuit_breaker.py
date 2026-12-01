@@ -19,14 +19,13 @@ import asyncio
 import enum
 import time
 from types import TracebackType
-from typing import Type
 
 import structlog
 
 logger = structlog.get_logger(__name__)
 
 
-class CircuitState(str, enum.Enum):
+class CircuitState(enum.StrEnum):
     CLOSED = "closed"
     OPEN = "open"
     HALF_OPEN = "half_open"
@@ -38,9 +37,7 @@ class CircuitOpenError(Exception):
     def __init__(self, name: str, retry_after: float) -> None:
         self.name = name
         self.retry_after = retry_after
-        super().__init__(
-            f"Circuit breaker '{name}' is open; retry after {retry_after:.1f}s"
-        )
+        super().__init__(f"Circuit breaker '{name}' is open; retry after {retry_after:.1f}s")
 
 
 class CircuitBreaker:
@@ -93,16 +90,14 @@ class CircuitBreaker:
         async with self._lock:
             current = self.state
             if current == CircuitState.OPEN:
-                retry_after = self.cooldown - (
-                    time.monotonic() - self._last_failure_time
-                )
+                retry_after = self.cooldown - (time.monotonic() - self._last_failure_time)
                 raise CircuitOpenError(self.name, max(retry_after, 0.0))
             # CLOSED or HALF_OPEN -- allow the call through
         return self
 
     async def __aexit__(
         self,
-        exc_type: Type[BaseException] | None,
+        exc_type: type[BaseException] | None,
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> bool:

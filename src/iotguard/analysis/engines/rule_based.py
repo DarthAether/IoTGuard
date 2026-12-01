@@ -8,7 +8,6 @@ result as blocked.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 import structlog
@@ -54,18 +53,15 @@ class RuleBasedEngine:
 
         for rule in rules:
             action = rule.action.upper()
-            violations.append(
-                f"[{action}] Rule '{rule.name}': {rule.description or rule.pattern}"
-            )
+            violations.append(f"[{action}] Rule '{rule.name}': {rule.description or rule.pattern}")
             if action == "BLOCK":
                 was_blocked = True
                 highest_risk = RiskLevel.CRITICAL
             elif action == "WARN" and highest_risk.value in ("NONE", "LOW"):
                 highest_risk = RiskLevel.HIGH
 
-        explanation = (
-            f"Command matched {len(violations)} security rule(s). "
-            + ("BLOCKED by policy." if was_blocked else "Warnings raised.")
+        explanation = f"Command matched {len(violations)} security rule(s). " + (
+            "BLOCKED by policy." if was_blocked else "Warnings raised."
         )
 
         return AnalysisResult(

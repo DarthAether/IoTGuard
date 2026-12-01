@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 import json
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from pydantic import SecretStr
 
 from iotguard.analysis.engines.gemini import GeminiAnalysisEngine
 from iotguard.analysis.models import AnalysisResult, RiskLevel
-from iotguard.core.circuit_breaker import CircuitOpenError
-from iotguard.core.config import GeminiSettings, RedisSettings
+from iotguard.core.config import GeminiSettings
 from iotguard.core.exceptions import LLMError
-
 
 _GEMINI_SETTINGS = GeminiSettings(
     api_key=SecretStr("test-key"),
@@ -28,12 +25,14 @@ class TestResponseParsing:
     """Test _parse_response with various LLM output formats."""
 
     def test_valid_json_response(self) -> None:
-        raw = json.dumps({
-            "risk_level": "HIGH",
-            "explanation": "Dangerous command detected.",
-            "suggestions": ["Use a safer alternative."],
-            "safe_alternatives": ["turn_off_safely"],
-        })
+        raw = json.dumps(
+            {
+                "risk_level": "HIGH",
+                "explanation": "Dangerous command detected.",
+                "suggestions": ["Use a safer alternative."],
+                "safe_alternatives": ["turn_off_safely"],
+            }
+        )
         result = GeminiAnalysisEngine._parse_response(raw)
         assert result.risk_level == RiskLevel.HIGH
         assert result.explanation == "Dangerous command detected."
@@ -55,10 +54,12 @@ class TestResponseParsing:
             GeminiAnalysisEngine._parse_response("not json at all")
 
     def test_unknown_risk_level_defaults_to_medium(self) -> None:
-        raw = json.dumps({
-            "risk_level": "UNKNOWN_LEVEL",
-            "explanation": "test",
-        })
+        raw = json.dumps(
+            {
+                "risk_level": "UNKNOWN_LEVEL",
+                "explanation": "test",
+            }
+        )
         result = GeminiAnalysisEngine._parse_response(raw)
         assert result.risk_level == RiskLevel.MEDIUM
 

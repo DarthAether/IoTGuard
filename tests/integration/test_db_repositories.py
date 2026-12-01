@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 
-import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from iotguard.core.security import hash_password
@@ -24,7 +22,6 @@ from iotguard.db.repositories import (
     SecurityRuleRepository,
     UserRepository,
 )
-
 
 # ---------------------------------------------------------------------------
 # User repository
@@ -68,9 +65,7 @@ class TestUserRepository:
     async def test_list_all(self, db_session: AsyncSession) -> None:
         repo = UserRepository(db_session)
         for i in range(3):
-            await repo.create(
-                User(username=f"user{i}", hashed_password="x", role="viewer")
-            )
+            await repo.create(User(username=f"user{i}", hashed_password="x", role="viewer"))
         await db_session.commit()
 
         users = await repo.list_all()
@@ -79,9 +74,7 @@ class TestUserRepository:
     async def test_count(self, db_session: AsyncSession) -> None:
         repo = UserRepository(db_session)
         initial = await repo.count()
-        await repo.create(
-            User(username="counter-test", hashed_password="x", role="viewer")
-        )
+        await repo.create(User(username="counter-test", hashed_password="x", role="viewer"))
         await db_session.commit()
         assert await repo.count() == initial + 1
 
@@ -297,12 +290,8 @@ class TestCommandLogRepository:
 
     async def test_get_stats(self, db_session: AsyncSession) -> None:
         repo = CommandLogRepository(db_session)
-        await repo.create(
-            CommandLog(command="cmd1", risk_level="LOW", was_blocked=False)
-        )
-        await repo.create(
-            CommandLog(command="cmd2", risk_level="HIGH", was_blocked=True)
-        )
+        await repo.create(CommandLog(command="cmd1", risk_level="LOW", was_blocked=False))
+        await repo.create(CommandLog(command="cmd2", risk_level="HIGH", was_blocked=True))
         await db_session.commit()
 
         stats = await repo.get_stats()
@@ -371,8 +360,11 @@ class TestPermissionRepository:
         await db_session.commit()
 
         await perm_repo.grant(
-            user.id, dev.id,
-            can_read=True, can_write=True, can_execute=True,
+            user.id,
+            dev.id,
+            can_read=True,
+            can_write=True,
+            can_execute=True,
         )
         await db_session.commit()
 

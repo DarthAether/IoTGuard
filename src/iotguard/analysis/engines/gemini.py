@@ -12,8 +12,10 @@ import json
 import re
 from typing import Any
 
-import google.generativeai as genai
 import structlog
+from google.generativeai.client import configure
+from google.generativeai.generative_models import GenerativeModel
+from google.generativeai.types.generation_types import GenerationConfig
 
 from iotguard.analysis.models import AnalysisResult, RiskLevel
 from iotguard.core.circuit_breaker import CircuitBreaker
@@ -56,9 +58,7 @@ class GeminiAnalysisEngine:
     ) -> None:
         self._settings = gemini_settings
         self._redis = redis_client
-        self._redis_prefix = (
-            redis_settings.key_prefix if redis_settings else "iotguard:"
-        )
+        self._redis_prefix = redis_settings.key_prefix if redis_settings else "iotguard:"
         self._breaker = CircuitBreaker(
             name="gemini",
             failure_threshold=3,
@@ -67,7 +67,7 @@ class GeminiAnalysisEngine:
 
         api_key = gemini_settings.api_key.get_secret_value()
         if api_key:
-            genai.configure(api_key=api_key)
+            configure(api_key=api_key)
 
     # -- AnalysisEngine protocol --------------------------------------------
 
@@ -113,9 +113,9 @@ class GeminiAnalysisEngine:
             device_context=json.dumps(device_context, default=str),
         )
 
-        model = genai.GenerativeModel(
+        model = GenerativeModel(
             self._settings.model_name,
-            generation_config=genai.GenerationConfig(
+            generation_config=GenerationConfig(
                 temperature=self._settings.temperature,
                 max_output_tokens=self._settings.max_tokens,
             ),

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated
 
 import structlog
 from fastapi import Depends, Header, HTTPException, status
+from fastapi.params import Depends as DependsParam
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from iotguard.analysis.service import AnalysisService
@@ -40,7 +40,7 @@ def set_singletons(
     mqtt_service: MqttService,
 ) -> None:
     """Called once during ``lifespan`` to wire singletons into the DI graph."""
-    global _settings, _event_bus, _mqtt_service  # noqa: PLW0603
+    global _settings, _event_bus, _mqtt_service
     _settings = settings
     _event_bus = event_bus
     _mqtt_service = mqtt_service
@@ -123,7 +123,7 @@ CurrentUser = Annotated[TokenPayload, Depends(get_current_user)]
 # ---------------------------------------------------------------------------
 
 
-def require_role(*roles: Role):  # noqa: ANN201
+def require_role(*roles: Role) -> DependsParam:
     """Return a dependency that verifies the current user has one of *roles*."""
 
     async def _checker(user: CurrentUser) -> TokenPayload:
@@ -134,10 +134,10 @@ def require_role(*roles: Role):  # noqa: ANN201
             )
         return user
 
-    return Depends(_checker)
+    return DependsParam(_checker)
 
 
-def require_permission(permission: str):  # noqa: ANN201
+def require_permission(permission: str) -> DependsParam:
     """Return a dependency that checks the permission-matrix string."""
 
     async def _checker(user: CurrentUser) -> TokenPayload:
@@ -150,7 +150,7 @@ def require_permission(permission: str):  # noqa: ANN201
             ) from exc
         return user
 
-    return Depends(_checker)
+    return DependsParam(_checker)
 
 
 AdminUser = Annotated[TokenPayload, require_role(Role.ADMIN)]

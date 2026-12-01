@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from pydantic import SecretStr
@@ -47,9 +46,9 @@ class TestMqttConnect:
     async def test_connect_creates_paho_client(self) -> None:
         client = MqttClient(_mqtt_settings())
 
-        with patch("iotguard.mqtt.client.paho_mqtt.Client") as MockClient:
+        with patch("iotguard.mqtt.client.paho_mqtt.Client") as mock_client:
             mock_paho = MagicMock()
-            MockClient.return_value = mock_paho
+            mock_client.return_value = mock_paho
 
             # Simulate successful connection
             def fake_connect(host, port):
@@ -68,9 +67,9 @@ class TestMqttConnect:
         settings = _mqtt_settings(username="user", password=SecretStr("pass"))
         client = MqttClient(settings)
 
-        with patch("iotguard.mqtt.client.paho_mqtt.Client") as MockClient:
+        with patch("iotguard.mqtt.client.paho_mqtt.Client") as mock_client:
             mock_paho = MagicMock()
-            MockClient.return_value = mock_paho
+            mock_client.return_value = mock_paho
 
             def fake_connect(host, port):
                 client._on_connect(mock_paho, None, None, 0)
@@ -86,9 +85,9 @@ class TestMqttConnect:
     async def test_connect_failure_raises(self) -> None:
         client = MqttClient(_mqtt_settings())
 
-        with patch("iotguard.mqtt.client.paho_mqtt.Client") as MockClient:
+        with patch("iotguard.mqtt.client.paho_mqtt.Client") as mock_client:
             mock_paho = MagicMock()
-            MockClient.return_value = mock_paho
+            mock_client.return_value = mock_paho
             mock_paho.connect = MagicMock(side_effect=OSError("Connection refused"))
             mock_paho.loop_start = MagicMock()
 
@@ -102,9 +101,9 @@ class TestMqttDisconnect:
     async def test_disconnect_clears_state(self) -> None:
         client = MqttClient(_mqtt_settings())
 
-        with patch("iotguard.mqtt.client.paho_mqtt.Client") as MockClient:
+        with patch("iotguard.mqtt.client.paho_mqtt.Client") as mock_client:
             mock_paho = MagicMock()
-            MockClient.return_value = mock_paho
+            mock_client.return_value = mock_paho
 
             def fake_connect(host, port):
                 client._on_connect(mock_paho, None, None, 0)

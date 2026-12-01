@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -178,6 +177,23 @@ class TestRuleDelete:
 
 class TestRuleTestEndpoint:
     """Test POST /v1/rules/test."""
+
+    async def test_test_endpoint_reports_blocking_rule(
+        self, test_client: AsyncClient, auth_headers: dict[str, str]
+    ) -> None:
+        create = await test_client.post(
+            "/v1/rules",
+            json={"name": "deny-test-command", "pattern": "^test_command$", "action": "BLOCK"},
+            headers=auth_headers,
+        )
+        assert create.status_code == 201
+
+        response = await test_client.post(
+            "/v1/rules/test", json={"command": "test_command"}, headers=auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json()["blocked"] is True
+        assert response.json()["matched_rules"] == ["deny-test-command"]
 
     async def test_test_endpoint_requires_auth(
         self,

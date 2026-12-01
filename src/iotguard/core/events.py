@@ -8,9 +8,10 @@ in one handler never block the others.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Callable, Coroutine
+from typing import Any
 
 import structlog
 
@@ -90,6 +91,7 @@ class EventBus:
 
     def __init__(self) -> None:
         self._subscribers: dict[type[DomainEvent], list[Subscriber]] = {}
+        self._pending: set[asyncio.Task[None]] = set()
 
     # -- registration -------------------------------------------------------
 
@@ -118,7 +120,7 @@ class EventBus:
             except Exception:
                 logger.exception(
                     "event_handler_error",
-                    event=type(event).__name__,
+                    event_type=type(event).__name__,
                     handler=getattr(handler, "__qualname__", str(handler)),
                 )
 
@@ -126,6 +128,8 @@ class EventBus:
         """Schedule publication without awaiting -- fire-and-forget."""
         try:
             loop = asyncio.get_running_loop()
-            loop.create_task(self.publish(event))
+            task = loop.create_task(self.publish(event))
+            self._pending.add(task)
+            task.add_done_callback(self._pending.discard)
         except RuntimeError:
-            logger.warning("no_running_loop", event=type(event).__name__)
+            logger.warning("no_running_loop", event_type=type(event).__name__)

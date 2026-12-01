@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import uuid
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
-
-import pytest
+from unittest.mock import AsyncMock
 
 from iotguard.analysis.models import AnalysisRequest, AnalysisResult, RiskLevel
 from iotguard.analysis.service import AnalysisService

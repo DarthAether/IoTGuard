@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel
 from fastapi import APIRouter, Query
+from pydantic import BaseModel
 
 from iotguard.api.dependencies import DbSession, ViewerUser
 from iotguard.db.repositories import AuditRepository, CommandLogRepository, DeviceRepository
@@ -72,8 +72,8 @@ async def dashboard(
 async def command_stats(
     user: ViewerUser,
     session: DbSession,
-    since: datetime | None = Query(None),
-    until: datetime | None = Query(None),
+    since: Annotated[datetime | None, Query()] = None,
+    until: Annotated[datetime | None, Query()] = None,
 ) -> dict[str, Any]:
     """Command statistics grouped by device and risk level for a time window."""
     repo = CommandLogRepository(session)
@@ -85,12 +85,12 @@ async def command_stats(
 async def audit_logs(
     user: ViewerUser,
     session: DbSession,
-    event_type: str | None = Query(None),
-    user_id: uuid.UUID | None = Query(None),
-    since: datetime | None = Query(None),
-    until: datetime | None = Query(None),
-    offset: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=250),
+    event_type: Annotated[str | None, Query()] = None,
+    user_id: Annotated[uuid.UUID | None, Query()] = None,
+    since: Annotated[datetime | None, Query()] = None,
+    until: Annotated[datetime | None, Query()] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=250)] = 50,
 ) -> list[AuditLogItem]:
     """Query the audit log with optional filters."""
     repo = AuditRepository(session)

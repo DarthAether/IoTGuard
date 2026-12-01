@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
 
-from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
 
 from iotguard.api.dependencies import AdminUser, DbSession
-from iotguard.core.security import Role, hash_password
+from iotguard.core.security import hash_password
 from iotguard.db.models import User
 from iotguard.db.repositories import PermissionRepository, UserRepository
 

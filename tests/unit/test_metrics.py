@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-from prometheus_client import CollectorRegistry
-
 from iotguard.core.events import (
     CommandAnalyzedEvent,
     CommandExecutedEvent,
@@ -36,13 +33,15 @@ class TestCounterIncrements:
         )
         # Get baseline
         before = commands_analyzed_total.labels(
-            device_id="dev-1", risk_level="LOW",
+            device_id="dev-1",
+            risk_level="LOW",
         )._value.get()
 
         await collector.on_command_analyzed(event)
 
         after = commands_analyzed_total.labels(
-            device_id="dev-1", risk_level="LOW",
+            device_id="dev-1",
+            risk_level="LOW",
         )._value.get()
 
         assert after == before + 1
@@ -56,13 +55,15 @@ class TestCounterIncrements:
             result="ok",
         )
         before = commands_executed_total.labels(
-            device_id="dev-2", user="admin",
+            device_id="dev-2",
+            user="admin",
         )._value.get()
 
         await collector.on_command_executed(event)
 
         after = commands_executed_total.labels(
-            device_id="dev-2", user="admin",
+            device_id="dev-2",
+            user="admin",
         )._value.get()
         assert after == before + 1
 
@@ -75,13 +76,15 @@ class TestCounterIncrements:
             action="BLOCK",
         )
         before = rule_violations_total.labels(
-            rule_name="no-rm", action="BLOCK",
+            rule_name="no-rm",
+            action="BLOCK",
         )._value.get()
 
         await collector.on_rule_violation(event)
 
         after = rule_violations_total.labels(
-            rule_name="no-rm", action="BLOCK",
+            rule_name="no-rm",
+            action="BLOCK",
         )._value.get()
         assert after == before + 1
 
@@ -125,13 +128,15 @@ class TestMetricsCollectorRegistration:
         )
 
         before = commands_analyzed_total.labels(
-            device_id="int-dev", risk_level="MEDIUM",
+            device_id="int-dev",
+            risk_level="MEDIUM",
         )._value.get()
 
         await bus.publish(event)
 
         after = commands_analyzed_total.labels(
-            device_id="int-dev", risk_level="MEDIUM",
+            device_id="int-dev",
+            risk_level="MEDIUM",
         )._value.get()
         assert after == before + 1
 

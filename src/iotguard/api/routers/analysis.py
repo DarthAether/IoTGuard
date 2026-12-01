@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
 
 from iotguard.analysis.models import (
     AnalysisRequest as AnalysisRequestModel,
-    AnalysisResponse as AnalysisResponseModel,
 )
 from iotguard.api.dependencies import (
     AnalysisServiceDep,
@@ -134,7 +133,9 @@ async def analyze_and_execute(
         return AnalyzeAndExecuteResponse(analysis=analysis_resp, executed=False)
 
     exec_result = await device_svc.execute_command(
-        device_uuid, body.command, user=user.sub,
+        device_uuid,
+        body.command,
+        user=user.sub,
     )
     return AnalyzeAndExecuteResponse(
         analysis=analysis_resp,
@@ -147,12 +148,12 @@ async def analyze_and_execute(
 async def analysis_history(
     user: ViewerUser,
     session: DbSession,
-    device_id: uuid.UUID | None = Query(None),
-    risk_level: str | None = Query(None),
-    since: datetime | None = Query(None),
-    until: datetime | None = Query(None),
-    offset: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=250),
+    device_id: Annotated[uuid.UUID | None, Query()] = None,
+    risk_level: Annotated[str | None, Query()] = None,
+    since: Annotated[datetime | None, Query()] = None,
+    until: Annotated[datetime | None, Query()] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=250)] = 50,
 ) -> list[CommandLogItem]:
     """Query the command analysis history with optional filters."""
     repo = CommandLogRepository(session)

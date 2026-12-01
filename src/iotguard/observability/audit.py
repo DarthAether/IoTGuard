@@ -7,6 +7,8 @@ to the request lifecycle.
 
 from __future__ import annotations
 
+from typing import Any
+
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -43,7 +45,7 @@ class AuditLogger:
                 "device_id": event.device_id,
                 "command": event.command,
                 "risk_level": event.risk_level,
-                "risk_score": event.risk_score,
+                "blocked": event.blocked,
             },
         )
 
@@ -110,7 +112,7 @@ class AuditLogger:
         self,
         *,
         event_type: str,
-        payload: dict | None = None,
+        payload: dict[str, Any] | None = None,
     ) -> None:
         try:
             async with self._session_factory() as session, session.begin():

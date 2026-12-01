@@ -7,7 +7,6 @@ incoming MQTT messages into device-service calls (and vice-versa).
 from __future__ import annotations
 
 import asyncio
-import json
 from typing import Any
 
 import structlog
@@ -40,6 +39,7 @@ class MqttService:
         self._event_bus = event_bus
         self._client = MqttClient(settings)
         self._running = False
+        self._loop: asyncio.AbstractEventLoop | None = None
 
     # -- properties ---------------------------------------------------------
 
@@ -53,8 +53,14 @@ class MqttService:
         """Connect the MQTT client and register the message router."""
         if self._running:
             return
+        self._loop = asyncio.get_running_loop()
         self._client.add_handler(self._route_message)
-        await self._client.connect()
+        try:
+            await self._client.connect()
+        except BaseException:
+            self._client.remove_handler(self._route_message)
+            self._loop = None
+            raise
         self._running = True
         logger.info("mqtt_service_started")
 
@@ -63,23 +69,20 @@ class MqttService:
         if not self._running:
             return
         self._client.remove_handler(self._route_message)
+        self._loop = None
         await self._client.disconnect()
         self._running = False
         logger.info("mqtt_service_stopped")
 
     # -- public helpers -----------------------------------------------------
 
-    async def publish_command(
-        self, device_id: str, command: str, **kwargs: Any
-    ) -> None:
+    async def publish_command(self, device_id: str, command: str, **kwargs: Any) -> None:
         """Publish a command to a device topic."""
         topic = f"iotguard/commands/{device_id}"
         payload = {"command": command, **kwargs}
         await self._client.publish(topic, payload)
 
-    async def publish_device_status(
-        self, device_id: str, status: dict[str, Any]
-    ) -> None:
+    async def publish_device_status(self, device_id: str, status: dict[str, Any]) -> None:
         """Publish a device status update."""
         topic = f"iotguard/status/{device_id}"
         await self._client.publish(topic, status, retain=True)
@@ -102,22 +105,19 @@ class MqttService:
         Since paho callbacks are synchronous but our services are async, we
         schedule a coroutine on the running event loop.
         """
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
+        loop = self._loop
+        if loop is None:
             logger.warning("mqtt_no_event_loop", topic=topic)
             return
 
         if "/devices/" in topic and topic.endswith("/status"):
-            loop.create_task(self._handle_device_status(topic, payload))
+            asyncio.run_coroutine_threadsafe(self._handle_device_status(topic, payload), loop)
         elif "/commands/" in topic:
-            loop.create_task(self._handle_command_response(topic, payload))
+            asyncio.run_coroutine_threadsafe(self._handle_command_response(topic, payload), loop)
         else:
             logger.debug("mqtt_unrouted_message", topic=topic)
 
-    async def _handle_device_status(
-        self, topic: str, payload: dict[str, Any]
-    ) -> None:
+    async def _handle_device_status(self, topic: str, payload: dict[str, Any]) -> None:
         """Process a status message from a device."""
         parts = topic.split("/")
         if len(parts) < 3:
@@ -150,9 +150,7 @@ class MqttService:
             )
         )
 
-    async def _handle_command_response(
-        self, topic: str, payload: dict[str, Any]
-    ) -> None:
+    async def _handle_command_response(self, topic: str, payload: dict[str, Any]) -> None:
         """Process a command acknowledgement from a device."""
         parts = topic.split("/")
         if len(parts) < 3:

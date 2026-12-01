@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import time
-from unittest.mock import patch
-
 import pytest
 
 from iotguard.core.circuit_breaker import CircuitBreaker, CircuitOpenError, CircuitState
@@ -85,6 +82,7 @@ class TestCircuitBreakerHalfOpen:
 
         # Wait for cooldown
         import asyncio
+
         await asyncio.sleep(0.05)
 
         # Should now be HALF_OPEN
@@ -97,6 +95,7 @@ class TestCircuitBreakerHalfOpen:
                 raise RuntimeError("fail")
 
         import asyncio
+
         await asyncio.sleep(0.05)
 
         # Successful probe should close the breaker
@@ -113,6 +112,7 @@ class TestCircuitBreakerHalfOpen:
                 raise RuntimeError("fail1")
 
         import asyncio
+
         await asyncio.sleep(0.05)
 
         # Failed probe should reopen

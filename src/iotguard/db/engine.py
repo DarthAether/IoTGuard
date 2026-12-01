@@ -23,7 +23,7 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 def get_engine(settings: DatabaseSettings) -> AsyncEngine:
     """Return (and lazily create) the async engine singleton."""
-    global _engine  # noqa: PLW0603
+    global _engine
     if _engine is None:
         _engine = create_async_engine(
             settings.async_url,
@@ -36,7 +36,7 @@ def get_engine(settings: DatabaseSettings) -> AsyncEngine:
 
 def get_session_factory(settings: DatabaseSettings) -> async_sessionmaker[AsyncSession]:
     """Return (and lazily create) the session factory singleton."""
-    global _session_factory  # noqa: PLW0603
+    global _session_factory
     if _session_factory is None:
         engine = get_engine(settings)
         _session_factory = async_sessionmaker(
@@ -68,7 +68,7 @@ async def get_session(settings: DatabaseSettings) -> AsyncIterator[AsyncSession]
 
 async def dispose_engine() -> None:
     """Gracefully close the connection pool."""
-    global _engine, _session_factory  # noqa: PLW0603
+    global _engine, _session_factory
     if _engine is not None:
         await _engine.dispose()
         _engine = None

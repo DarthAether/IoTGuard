@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
 
-from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
 
+from iotguard.analysis.rules.engine import SecurityRuleEngine
 from iotguard.api.dependencies import (
-    AnalysisServiceDep,
     DbSession,
     OperatorUser,
     ViewerUser,
@@ -131,7 +130,7 @@ async def update_rule(
     session: DbSession,
 ) -> RuleOut:
     repo = SecurityRuleRepository(session)
-    existing = await repo.get_by_id(rule_id)  # type: ignore[arg-type]
+    existing = await repo.get_by_id(rule_id)
     if existing is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rule not found")
     values = body.model_dump(exclude_unset=True)
@@ -157,7 +156,7 @@ async def delete_rule(
     session: DbSession,
 ) -> None:
     repo = SecurityRuleRepository(session)
-    existing = await repo.get_by_id(rule_id)  # type: ignore[arg-type]
+    existing = await repo.get_by_id(rule_id)
     if existing is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rule not found")
     await repo.delete(rule_id)
@@ -167,12 +166,12 @@ async def delete_rule(
 async def test_rules(
     body: RuleTestRequest,
     user: OperatorUser,
-    analysis_svc: AnalysisServiceDep,
+    session: DbSession,
 ) -> RuleTestResponse:
     """Dry-run a command against active security rules."""
-    result = await analysis_svc.test_command_against_rules(body.command)
+    result = await SecurityRuleEngine(session).evaluate(body.command)
     return RuleTestResponse(
-        blocked=result["blocked"],
-        reason=result.get("reason", ""),
-        matched_rules=result.get("matched_rules", []),
+        blocked=result.blocked,
+        reason=result.block_reason,
+        matched_rules=[match.rule_name for match in result.matches],
     )

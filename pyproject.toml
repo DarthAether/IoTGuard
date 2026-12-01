@@ -29,7 +29,7 @@ dependencies = [
     "redis>=5.2,<6",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
-    "python-jose[cryptography]>=3.3,<4",
+    "PyJWT[crypto]>=2.15.1,<3",
     "passlib[bcrypt]>=1.7,<2",
     "structlog>=24.4,<26",
     "prometheus-client>=0.21,<1",
@@ -47,8 +47,8 @@ dev = [
     "bandit>=1.8,<2",
 ]
 test = [
-    "pytest>=8.3,<9",
-    "pytest-asyncio>=0.24,<1",
+    "pytest>=9.0.3,<10",
+    "pytest-asyncio>=1.0,<2",
     "pytest-cov>=6.0,<7",
     "httpx>=0.28,<1",
     "faker>=33.0,<35",
@@ -81,6 +81,12 @@ ignore = ["S101", "S105", "S106"]
 [tool.ruff.lint.isort]
 known-first-party = ["iotguard"]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/factories.py" = ["S107"]
+"tests/integration/test_api_auth.py" = ["S107"]
+"tests/load/locustfile.py" = ["S311"]
+"tests/unit/test_config.py" = ["S104"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
@@ -91,6 +97,7 @@ warn_unused_configs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 addopts = "--strict-markers -ra --cov=iotguard --cov-report=term-missing"
 
 [tool.bandit]

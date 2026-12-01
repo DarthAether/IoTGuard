@@ -99,7 +99,8 @@ class HealthChecker:
         db = await self.check_db()
         redis = await self.check_redis()
         components = {"database": db, "redis": redis}
-        overall = "healthy" if all(c["status"] == "healthy" for c in components.values()) else "degraded"
+        healthy = all(c["status"] == "healthy" for c in components.values())
+        overall = "healthy" if healthy else "degraded"
         return {"status": overall, "components": components}
 
     async def startup(self) -> dict[str, Any]:

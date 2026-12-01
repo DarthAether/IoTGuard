@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
-import pytest
-
-from iotguard.analysis.rules.engine import RuleEvaluationResult, RuleMatch, SecurityRuleEngine
+from iotguard.analysis.rules.engine import SecurityRuleEngine
 from iotguard.db.models import SecurityRule
+from tests.factories import make_security_rule
 
 
 def _rule(
@@ -21,15 +18,14 @@ def _rule(
     description: str = "",
 ) -> SecurityRule:
     """Helper to build a SecurityRule without touching the DB."""
-    r = SecurityRule.__new__(SecurityRule)
-    r.id = uuid.uuid4()
-    r.name = name
-    r.pattern = pattern
-    r.action = action
-    r.priority = priority
-    r.is_active = is_active
-    r.description = description or name
-    return r
+    return make_security_rule(
+        name=name,
+        pattern=pattern,
+        action=action,
+        priority=priority,
+        is_active=is_active,
+        description=description or name,
+    )
 
 
 class TestPatternMatching:
@@ -37,9 +33,11 @@ class TestPatternMatching:
 
     async def test_simple_pattern_match(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("no-rm", r"rm\s+-rf", "BLOCK", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("no-rm", r"rm\s+-rf", "BLOCK", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -51,9 +49,11 @@ class TestPatternMatching:
 
     async def test_case_insensitive_matching(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("no-format", r"FORMAT", "BLOCK", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("no-format", r"FORMAT", "BLOCK", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -64,9 +64,11 @@ class TestPatternMatching:
 
     async def test_no_match_returns_empty(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("no-rm", r"rm\s+-rf", "BLOCK", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("no-rm", r"rm\s+-rf", "BLOCK", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -78,10 +80,12 @@ class TestPatternMatching:
 
     async def test_invalid_regex_pattern_skipped(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("bad-regex", r"[invalid(", "BLOCK", 10),
-            _rule("good-rule", r"unlock", "WARN", 20),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("bad-regex", r"[invalid(", "BLOCK", 10),
+                _rule("good-rule", r"unlock", "WARN", 20),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -98,11 +102,13 @@ class TestPriorityOrdering:
 
     async def test_multiple_rules_match_in_priority_order(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("low-priority", r"door", "WARN", 200),
-            _rule("high-priority", r"door", "BLOCK", 10),
-            _rule("mid-priority", r"door", "LOG", 100),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("low-priority", r"door", "WARN", 200),
+                _rule("high-priority", r"door", "BLOCK", 10),
+                _rule("mid-priority", r"door", "LOG", 100),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -120,9 +126,11 @@ class TestActions:
 
     async def test_block_action_sets_blocked(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("block-rule", r"dangerous", "BLOCK", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("block-rule", r"dangerous", "BLOCK", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -134,9 +142,11 @@ class TestActions:
 
     async def test_warn_action_does_not_block(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("warn-rule", r"suspicious", "WARN", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("warn-rule", r"suspicious", "WARN", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -148,9 +158,11 @@ class TestActions:
 
     async def test_log_action_does_not_block(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("log-rule", r"monitor", "LOG", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("log-rule", r"monitor", "LOG", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -162,11 +174,13 @@ class TestActions:
 
     async def test_mixed_actions(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("log-it", r"cmd", "LOG", 30),
-            _rule("warn-it", r"cmd", "WARN", 20),
-            _rule("block-it", r"cmd", "BLOCK", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("log-it", r"cmd", "LOG", 30),
+                _rule("warn-it", r"cmd", "WARN", 20),
+                _rule("block-it", r"cmd", "BLOCK", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo
@@ -184,9 +198,11 @@ class TestRuleCaching:
 
     async def test_load_rules_caches(self) -> None:
         mock_repo = AsyncMock()
-        mock_repo.list_active = AsyncMock(return_value=[
-            _rule("r1", r"x", "BLOCK", 10),
-        ])
+        mock_repo.list_active = AsyncMock(
+            return_value=[
+                _rule("r1", r"x", "BLOCK", 10),
+            ]
+        )
 
         engine = SecurityRuleEngine.__new__(SecurityRuleEngine)
         engine._repo = mock_repo

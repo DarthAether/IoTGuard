@@ -8,7 +8,6 @@ rest of the application receives a single, validated config tree at startup.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,10 +25,10 @@ class ApiSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="API_")
 
-    host: str = "0.0.0.0"
+    host: str = "0.0.0.0"  # noqa: S104 -- the container must accept traffic on its network interface.
     port: int = 8000
     debug: bool = False
-    cors_origins: List[str] = ["http://localhost:3000"]
+    cors_origins: list[str] = ["http://localhost:3000"]
     title: str = "IoTGuard"
     version: str = "1.0.0"
 
@@ -63,19 +62,13 @@ class DatabaseSettings(BaseSettings):
     def async_url(self) -> str:
         """Return an ``asyncpg`` DSN."""
         pwd = self.password.get_secret_value()
-        return (
-            f"postgresql+asyncpg://{self.user}:{pwd}"
-            f"@{self.host}:{self.port}/{self.name}"
-        )
+        return f"postgresql+asyncpg://{self.user}:{pwd}@{self.host}:{self.port}/{self.name}"
 
     @property
     def sync_url(self) -> str:
         """Return a synchronous ``psycopg2`` DSN (for Alembic migrations)."""
         pwd = self.password.get_secret_value()
-        return (
-            f"postgresql+psycopg2://{self.user}:{pwd}"
-            f"@{self.host}:{self.port}/{self.name}"
-        )
+        return f"postgresql+psycopg2://{self.user}:{pwd}@{self.host}:{self.port}/{self.name}"
 
 
 class RedisSettings(BaseSettings):
@@ -118,7 +111,7 @@ class MqttSettings(BaseSettings):
     username: str = ""
     password: SecretStr = SecretStr("")
     client_id: str = "iotguard-server"
-    topics: List[str] = [
+    topics: list[str] = [
         "iotguard/devices/#",
         "iotguard/commands/#",
         "iotguard/status/#",
@@ -130,7 +123,7 @@ class DeviceSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="DEVICE_")
 
-    default_devices: List[str] = [
+    default_devices: list[str] = [
         "door_lock_01",
         "camera_01",
         "speaker_01",

@@ -6,16 +6,14 @@ a fake Gemini engine, and a FastAPI TestClient wired to all fakes.
 
 from __future__ import annotations
 
-import asyncio
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
-from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -38,7 +36,6 @@ from iotguard.core.config import (
 )
 from iotguard.core.events import EventBus
 from iotguard.db.models import Base
-
 
 # ---------------------------------------------------------------------------
 # Settings fixture -- SQLite, disabled MQTT, temp dirs
@@ -188,13 +185,13 @@ async def test_client(
     fake_gemini_engine: FakeGeminiEngine,
 ) -> AsyncIterator[AsyncClient]:
     """Provide an httpx.AsyncClient talking to the app with fakes injected."""
+    from iotguard.api.app import create_app
     from iotguard.api.dependencies import (
         get_app_settings,
         get_db_session,
         get_event_bus,
         get_mqtt_service,
     )
-    from iotguard.api.app import create_app
 
     session_factory = async_sessionmaker(
         db_engine,

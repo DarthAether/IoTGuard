@@ -6,8 +6,8 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
 from iotguard.api.dependencies import (
     DeviceServiceDep,
@@ -179,7 +179,10 @@ async def execute_command(
     device_svc: DeviceServiceDep,
 ) -> dict[str, Any]:
     return await device_svc.execute_command(
-        device_id, body.command, user=user.sub, user_id=uuid.UUID(user.sub),
+        device_id,
+        body.command,
+        user=user.sub,
+        user_id=uuid.UUID(user.sub),
     )
 
 

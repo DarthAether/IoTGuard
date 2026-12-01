@@ -50,9 +50,7 @@ class DeviceService:
     # CRUD
     # ------------------------------------------------------------------
 
-    async def list_devices(
-        self, *, offset: int = 0, limit: int = 50
-    ) -> list[Device]:
+    async def list_devices(self, *, offset: int = 0, limit: int = 50) -> list[Device]:
         return list(await self._repo.list_all(offset=offset, limit=limit))
 
     async def get_device(self, device_pk: uuid.UUID) -> Device:
@@ -92,18 +90,14 @@ class DeviceService:
         )
         return device
 
-    async def update_device_state(
-        self, device_pk: uuid.UUID, state: dict[str, Any]
-    ) -> Device:
+    async def update_device_state(self, device_pk: uuid.UUID, state: dict[str, Any]) -> Device:
         device = await self.get_device(device_pk)
         merged = {**(device.state or {}), **state}
         await self._repo.update_state(device_pk, merged)
         await self._session.refresh(device)
         return device
 
-    async def set_online_status(
-        self, device_pk: uuid.UUID, *, is_online: bool
-    ) -> None:
+    async def set_online_status(self, device_pk: uuid.UUID, *, is_online: bool) -> None:
         await self._repo.update_online_status(
             device_pk,
             is_online=is_online,
@@ -150,9 +144,7 @@ class DeviceService:
 
         # Permission check
         if not skip_permission_check and user_id is not None:
-            has_perm = await self._perm_repo.check_permission(
-                user_id, device_pk, action="execute"
-            )
+            has_perm = await self._perm_repo.check_permission(user_id, device_pk, action="execute")
             if not has_perm:
                 raise InsufficientPermissionsError(
                     f"User lacks 'execute' permission on device '{device.device_id}'"
@@ -163,9 +155,7 @@ class DeviceService:
         if new_state != device.state:
             await self._repo.update_state(device_pk, new_state)
 
-        result_text = (
-            f"Command '{command}' executed successfully on {device.name}"
-        )
+        result_text = f"Command '{command}' executed successfully on {device.name}"
         logger.info(
             "command_executed",
             device_id=device.device_id,
@@ -207,15 +197,14 @@ class DeviceService:
     ) -> dict[str, Any]:
         """Apply simple keyword-based state mutations."""
         new_state = dict(current_state)
-        cmd_lower = command.lower().strip()
+        parts = command.lower().split()
 
         for keyword, effect in _STATE_EFFECTS.items():
-            if keyword in cmd_lower:
+            if keyword in parts:
                 new_state.update(effect)
 
         # Handle set_temperature / set_brightness patterns
-        if "set_temperature" in cmd_lower:
-            parts = cmd_lower.split()
+        if "set_temperature" in parts:
             for i, p in enumerate(parts):
                 if p == "set_temperature" and i + 1 < len(parts):
                     try:
@@ -223,8 +212,7 @@ class DeviceService:
                     except ValueError:
                         pass
 
-        if "set_brightness" in cmd_lower:
-            parts = cmd_lower.split()
+        if "set_brightness" in parts:
             for i, p in enumerate(parts):
                 if p == "set_brightness" and i + 1 < len(parts):
                     try:

@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import paho.mqtt.client as paho_mqtt
 import structlog
+from paho.mqtt.enums import CallbackAPIVersion
 
 from iotguard.core.config import MqttSettings
 from iotguard.core.exceptions import MqttConnectionError, MqttError
@@ -49,7 +51,7 @@ class MqttClient:
             return
 
         self._client = paho_mqtt.Client(
-            callback_api_version=paho_mqtt.CallbackAPIVersion.VERSION2,
+            callback_api_version=CallbackAPIVersion.VERSION2,
             client_id=self._settings.client_id,
         )
 
@@ -79,10 +81,10 @@ class MqttClient:
         # Wait up to 10 s for the on_connect callback
         try:
             await asyncio.wait_for(self._connected.wait(), timeout=10.0)
-        except asyncio.TimeoutError:
+        except TimeoutError as exc:
             raise MqttConnectionError(
                 f"Timeout connecting to {self._settings.broker_host}:{self._settings.broker_port}"
-            )
+            ) from exc
 
     async def disconnect(self) -> None:
         """Stop the network loop and disconnect cleanly."""

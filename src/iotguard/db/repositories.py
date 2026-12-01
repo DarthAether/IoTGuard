@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import UTC, datetime
-from typing import Any, Sequence
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Any
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +25,6 @@ from iotguard.db.models import (
     SecurityRule,
     User,
 )
-
 
 # ---------------------------------------------------------------------------
 # User repository
@@ -49,12 +49,7 @@ class UserRepository:
         return await self._s.get(User, user_id)
 
     async def list_all(self, *, offset: int = 0, limit: int = 50) -> Sequence[User]:
-        stmt = (
-            select(User)
-            .order_by(User.created_at.desc())
-            .offset(offset)
-            .limit(limit)
-        )
+        stmt = select(User).order_by(User.created_at.desc()).offset(offset).limit(limit)
         result = await self._s.execute(stmt)
         return result.scalars().all()
 
@@ -94,21 +89,12 @@ class DeviceRepository:
         result = await self._s.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def list_all(
-        self, *, offset: int = 0, limit: int = 50
-    ) -> Sequence[Device]:
-        stmt = (
-            select(Device)
-            .order_by(Device.created_at.desc())
-            .offset(offset)
-            .limit(limit)
-        )
+    async def list_all(self, *, offset: int = 0, limit: int = 50) -> Sequence[Device]:
+        stmt = select(Device).order_by(Device.created_at.desc()).offset(offset).limit(limit)
         result = await self._s.execute(stmt)
         return result.scalars().all()
 
-    async def update_state(
-        self, device_pk: uuid.UUID, state: dict[str, Any]
-    ) -> None:
+    async def update_state(self, device_pk: uuid.UUID, state: dict[str, Any]) -> None:
         stmt = update(Device).where(Device.id == device_pk).values(state=state)
         await self._s.execute(stmt)
 
@@ -144,6 +130,9 @@ class SecurityRuleRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
 
+    async def get_by_id(self, rule_id: uuid.UUID) -> SecurityRule | None:
+        return await self._s.get(SecurityRule, rule_id)
+
     async def create(self, rule: SecurityRule) -> SecurityRule:
         self._s.add(rule)
         await self._s.flush()
@@ -158,24 +147,15 @@ class SecurityRuleRepository:
         result = await self._s.execute(stmt)
         return result.scalars().all()
 
-    async def list_all(
-        self, *, offset: int = 0, limit: int = 50
-    ) -> Sequence[SecurityRule]:
+    async def list_all(self, *, offset: int = 0, limit: int = 50) -> Sequence[SecurityRule]:
         stmt = (
-            select(SecurityRule)
-            .order_by(SecurityRule.priority.asc())
-            .offset(offset)
-            .limit(limit)
+            select(SecurityRule).order_by(SecurityRule.priority.asc()).offset(offset).limit(limit)
         )
         result = await self._s.execute(stmt)
         return result.scalars().all()
 
-    async def update(
-        self, rule_id: uuid.UUID, values: dict[str, Any]
-    ) -> None:
-        stmt = (
-            update(SecurityRule).where(SecurityRule.id == rule_id).values(**values)
-        )
+    async def update(self, rule_id: uuid.UUID, values: dict[str, Any]) -> None:
+        stmt = update(SecurityRule).where(SecurityRule.id == rule_id).values(**values)
         await self._s.execute(stmt)
 
     async def delete(self, rule_id: uuid.UUID) -> None:
@@ -252,18 +232,10 @@ class CommandLogRepository:
         # Total
         total_q = select(func.count()).select_from(CommandLog)
         blocked_q = (
-            select(func.count())
-            .select_from(CommandLog)
-            .where(CommandLog.was_blocked.is_(True))
+            select(func.count()).select_from(CommandLog).where(CommandLog.was_blocked.is_(True))
         )
-        risk_q = (
-            select(CommandLog.risk_level, func.count())
-            .group_by(CommandLog.risk_level)
-        )
-        device_q = (
-            select(CommandLog.device_id, func.count())
-            .group_by(CommandLog.device_id)
-        )
+        risk_q = select(CommandLog.risk_level, func.count()).group_by(CommandLog.risk_level)
+        device_q = select(CommandLog.device_id, func.count()).group_by(CommandLog.device_id)
 
         for cond in conditions:
             total_q = total_q.where(cond)
@@ -361,12 +333,8 @@ class PermissionRepository:
         )
         await self._s.execute(stmt)
 
-    async def get_user_permissions(
-        self, user_id: uuid.UUID
-    ) -> Sequence[DevicePermission]:
-        stmt = select(DevicePermission).where(
-            DevicePermission.user_id == user_id
-        )
+    async def get_user_permissions(self, user_id: uuid.UUID) -> Sequence[DevicePermission]:
+        stmt = select(DevicePermission).where(DevicePermission.user_id == user_id)
         result = await self._s.execute(stmt)
         return result.scalars().all()
 

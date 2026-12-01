@@ -16,14 +16,12 @@ from iotguard.core.exceptions import (
 from iotguard.core.security import (
     PERMISSION_MATRIX,
     Role,
-    TokenPayload,
     check_permission,
     create_token_pair,
     decode_token,
     hash_password,
     verify_password,
 )
-
 
 # ---------------------------------------------------------------------------
 # Password hashing
@@ -104,15 +102,7 @@ class TestJwtTokenDecoding:
             decode_token(pair.access_token, wrong_settings)
 
     def test_expired_token_raises(self) -> None:
-        expired_settings = JwtSettings(
-            secret_key=_JWT_SETTINGS.secret_key,
-            access_token_expire_minutes=0,
-        )
-        # Token with 0-minute expiry
-        pair = create_token_pair("u", Role.ADMIN, expired_settings)
-        # Immediately expired due to 0-minute TTL -- the jose library rounds,
-        # so we create one with a negative offset manually.
-        from jose import jwt as jose_jwt
+        import jwt
 
         payload = {
             "sub": "u",
@@ -121,12 +111,12 @@ class TestJwtTokenDecoding:
             "iat": datetime.now(UTC) - timedelta(hours=2),
             "token_type": "access",
         }
-        token = jose_jwt.encode(
+        token = jwt.encode(
             payload,
             _JWT_SETTINGS.secret_key.get_secret_value(),
             algorithm="HS256",
         )
-        with pytest.raises((TokenExpiredError, InvalidCredentialsError)):
+        with pytest.raises(TokenExpiredError):
             decode_token(token, _JWT_SETTINGS)
 
 

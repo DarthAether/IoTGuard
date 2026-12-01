@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel
 
 from iotguard.api.dependencies import DbSession, SettingsDep
 from iotguard.core.security import (

@@ -74,9 +74,7 @@ class AnalysisService:
         }
 
         # 1. Rule-based evaluation (always runs)
-        rule_result = await self._rule_engine.analyze(
-            request.command, device_context
-        )
+        rule_result = await self._rule_engine.analyze(request.command, device_context)
 
         # If rules already blocked the command, skip the LLM call
         if rule_result.was_blocked:
@@ -84,9 +82,7 @@ class AnalysisService:
         else:
             # 2. LLM analysis
             try:
-                llm_result = await self._llm_engine.analyze(
-                    request.command, device_context
-                )
+                llm_result = await self._llm_engine.analyze(request.command, device_context)
                 merged = self._merge_results(rule_result, llm_result)
             except Exception as exc:
                 logger.error("llm_analysis_failed", error=str(exc))

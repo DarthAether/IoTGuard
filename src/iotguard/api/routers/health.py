@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
-from iotguard.api.dependencies import SettingsDep, get_app_settings
+from iotguard.api.dependencies import SettingsDep
 from iotguard.db.engine import get_session_factory
-from iotguard.mqtt.service import MqttService
 from iotguard.observability.health import HealthChecker
 
 router = APIRouter(tags=["health"])

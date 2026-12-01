@@ -9,7 +9,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
-class DeviceType(str, enum.Enum):
+class DeviceType(enum.StrEnum):
     """Supported IoT device types."""
 
     DOOR_LOCK = "door_lock"

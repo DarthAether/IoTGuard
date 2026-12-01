@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -17,6 +16,7 @@ from iotguard.core.exceptions import (
 )
 from iotguard.db.models import Device
 from iotguard.devices.service import DeviceService
+from tests.factories import make_device
 
 
 def _device(
@@ -27,17 +27,13 @@ def _device(
     is_online: bool = True,
     state: dict[str, Any] | None = None,
 ) -> Device:
-    d = Device.__new__(Device)
-    d.id = uuid.uuid4()
-    d.device_id = device_id
-    d.name = name
-    d.device_type = device_type
-    d.is_online = is_online
-    d.state = state or {}
-    d.last_seen = datetime.now(UTC)
-    d.created_at = datetime.now(UTC)
-    d.updated_at = datetime.now(UTC)
-    return d
+    return make_device(
+        device_id=device_id,
+        name=name,
+        device_type=device_type,
+        is_online=is_online,
+        state=state,
+    )
 
 
 class TestDeviceCRUD:
@@ -119,7 +115,10 @@ class TestCommandExecution:
         svc._perm_repo = AsyncMock()
 
         result = await svc.execute_command(
-            dev.id, "turn_on", user="admin", skip_permission_check=True,
+            dev.id,
+            "turn_on",
+            user="admin",
+            skip_permission_check=True,
         )
         assert result["command"] == "turn_on"
         assert "executed successfully" in result["result"]
@@ -134,7 +133,9 @@ class TestCommandExecution:
 
         with pytest.raises(DeviceOfflineError):
             await svc.execute_command(
-                dev.id, "turn_on", skip_permission_check=True,
+                dev.id,
+                "turn_on",
+                skip_permission_check=True,
             )
 
 
@@ -194,7 +195,10 @@ class TestPermissionChecks:
 
         with pytest.raises(InsufficientPermissionsError):
             await svc.execute_command(
-                dev.id, "unlock", user="user", user_id=user_id,
+                dev.id,
+                "unlock",
+                user="user",
+                user_id=user_id,
             )
 
     async def test_skip_permission_check(self, event_bus: EventBus) -> None:
@@ -208,6 +212,9 @@ class TestPermissionChecks:
 
         # Should not raise even without permissions
         result = await svc.execute_command(
-            dev.id, "lock", user="system", skip_permission_check=True,
+            dev.id,
+            "lock",
+            user="system",
+            skip_permission_check=True,
         )
         assert result["command"] == "lock"
